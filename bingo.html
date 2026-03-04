@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Bingo</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #0f1a33;
+      --cell: #15244a;
+      --cellHover: #1b2f5e;
+      --text: #e9f0ff;
+      --muted: #a9b7d6;
+      --accent: #6ee7ff;
+      --selected: #2dd4bf;
+      --selectedText: #06221e;
+      --free: #a7f3d0;
+      --danger: #ff6b6b;
+      --border: rgba(255,255,255,0.12);
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 20% 0%, #192a57 0%, var(--bg) 55%) fixed;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .wrap {
+      width: min(980px, 100%);
+      display: grid;
+      gap: 14px;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(110,231,255,0.16), rgba(45,212,191,0.10));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 16px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .titleBlock { display: grid; gap: 4px; }
+    h1 {
+      margin: 0;
+      font-size: clamp(18px, 3vw, 24px);
+      letter-spacing: 0.4px;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: transform 0.06s ease, background 0.2s ease, border 0.2s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:hover { background: rgba(255,255,255,0.10); }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: rgba(110,231,255,0.18);
+      border-color: rgba(110,231,255,0.35);
+    }
+    button.danger {
+      background: rgba(255,107,107,0.14);
+      border-color: rgba(255,107,107,0.30);
+    }
+
+    .boardCard {
+      background: rgba(15,26,51,0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+
+    .bingo {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .cell {
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      border-radius: 16px;
+      padding: 10px;
+      min-height: 86px;
+      display: grid;
+      align-content: center;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.2s ease, border 0.2s ease, transform 0.06s ease;
+    }
+
+    .cell:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16); }
+    .cell:active { transform: translateY(1px); }
+
+    .cell .txt {
+      font-weight: 700;
+      line-height: 1.15;
+      font-size: clamp(12px, 2.6vw, 15px);
+      letter-spacing: 0.2px;
+    }
+
+    .tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .cell.selected {
+      background: linear-gradient(180deg, rgba(45,212,191,0.85), rgba(45,212,191,0.65));
+      border-color: rgba(45,212,191,0.95);
+      color: var(--selectedText);
+    }
+    .cell.selected .tag { color: rgba(6,34,30,0.8); border-color: rgba(6,34,30,0.18); background: rgba(255,255,255,0.25); }
+
+    .cell.free {
+      background: linear-gradient(180deg, rgba(167,243,208,0.55), rgba(167,243,208,0.30));
+      border-color: rgba(167,243,208,0.55);
+    }
+
+    .status {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 999px;
+    }
+
+    .win {
+      color: var(--text);
+      background: rgba(110,231,255,0.14);
+      border-color: rgba(110,231,255,0.30);
+    }
+
+    @media (max-width: 540px) {
+      .boardCard { padding: 12px; }
+      .bingo { gap: 8px; }
+      .cell { min-height: 74px; padding: 9px; border-radius: 14px; }
+      .tag { top: 7px; left: 7px; font-size: 10px; padding: 3px 7px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="titleBlock">
+        <h1>🎉 Event Bingo</h1>
+        <p class="sub">Tap squares to mark them. First to 5-in-a-row wins. (Your progress is saved on this device.)</p>
+      </div>
+      <div class="btns">
+        <button class="primary" id="shuffleBtn" title="Shuffle tasks (keeps FREE in the middle)">Shuffle</button>
+        <button id="resetBtn" class="danger" title="Clear all selections">Reset</button>
+      </div>
+    </header>
+
+    <section class="boardCard">
+      <div class="bingo" id="bingo"></div>
+      <div class="status">
+        <div class="pill" id="countPill">✅ Selected: <strong id="count">0</strong>/25</div>
+        <div class="pill" id="winPill">🏁 Status: <strong id="winText">No Bingo yet</strong></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ---- Customize your 24 tasks here (center is FREE) ----
+    const TASKS = [
+      "☕ Coffee break",
+      "🤝 Meet a new person",
+      "❓ Ask a question",
+      "📸 Take a photo",
+      "🔗 Share LinkedIn",
+      "🎤 Talk to a speaker",
+      "🧠 Learn a new tool",
+      "🗣️ Join a discussion",
+      "🏷️ Visit a booth",
+      "📇 Exchange contacts",
+      "🪑 Attend a session",
+      "📝 Take notes",
+      "💡 Share an idea",
+      "🙌 Help someone",
+      "⭐ Follow the company",
+      "📍 Explore the venue",
+      "🎯 Set a goal",
+      "😊 Give someone a compliment",
+      "📣 Introduce yourself",
+      "🎁 Win a prize",
+      "📍 Find a fun fact",
+      "📷 Take a selfie",
+      "🧩 Solve a mini problem",
+      "🎉 Celebrate a small win"
+    ];
+
+    const STORAGE_KEY = "event_bingo_v1";
+
+    // Board is 25 cells, index 12 is the center
+    const CENTER_INDEX = 12;
+
+    const elBoard = document.getElementById("bingo");
+    const elCount = document.getElementById("count");
+    const elWinText = document.getElementById("winText");
+    const elWinPill = document.getElementById("winPill");
+
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function makeBoard(tasks) {
+      const shuffled = shuffleArray(tasks);
+      const cells = [];
+      let t = 0;
+      for (let i = 0; i < 25; i++) {
+        if (i === CENTER_INDEX) {
+          cells.push({ text: "🆓 FREE", isFree: true, selected: true });
+        } else {
+          cells.push({ text: shuffled[t++], isFree: false, selected: false });
+        }
+      }
+      return cells;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.cells) || data.cells.length !== 25) return null;
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    let state = loadState() || { cells: makeBoard(TASKS) };
+
+    function render() {
+      elBoard.innerHTML = "";
+      state.cells.forEach((cell, idx) => {
+        const div = document.createElement("div");
+        div.className = "cell" + (cell.selected ? " selected" : "") + (cell.isFree ? " free" : "");
+        div.setAttribute("role", "button");
+        div.setAttribute("tabindex", "0");
+
+        const tag = document.createElement("div");
+        tag.className = "tag";
+        tag.textContent = cell.isFree ? "FREE" : "TAP";
+        div.appendChild(tag);
+
+        const txt = document.createElement("div");
+        txt.className = "txt";
+        txt.textContent = cell.text;
+        div.appendChild(txt);
+
+        const toggle = () => {
+          if (cell.isFree) return; // keep free selected
+          cell.selected = !cell.selected;
+          saveState(state);
+          renderStatus();
+          renderBingoWin();
+          div.className = "cell" + (cell.selected ? " selected" : "") + (cell.isFree ? " free" : "");
+        };
+
+        div.addEventListener("click", toggle);
+        div.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+
+        elBoard.appendChild(div);
+      });
+
+      renderStatus();
+      renderBingoWin();
+    }
+
+    function renderStatus() {
+      const selectedCount = state.cells.filter(c => c.selected).length;
+      elCount.textContent = selectedCount;
+    }
+
+    function getSelectedMatrix() {
+      const m = [];
+      for (let r = 0; r < 5; r++) {
+        m[r] = [];
+        for (let c = 0; c < 5; c++) {
+          const idx = r * 5 + c;
+          m[r][c] = !!state.cells[idx].selected;
+        }
+      }
+      return m;
+    }
+
+    function hasBingo() {
+      const m = getSelectedMatrix();
+
+      // rows
+      for (let r = 0; r < 5; r++) {
+        if (m[r].every(Boolean)) return true;
+      }
+      // cols
+      for (let c = 0; c < 5; c++) {
+        let ok = true;
+        for (let r = 0; r < 5; r++) ok = ok && m[r][c];
+        if (ok) return true;
+      }
+      // diagonals
+      let d1 = true, d2 = true;
+      for (let i = 0; i < 5; i++) {
+        d1 = d1 && m[i][i];
+        d2 = d2 && m[i][4 - i];
+      }
+      return d1 || d2;
+    }
+
+    function renderBingoWin() {
+      const won = hasBingo();
+      elWinText.textContent = won ? "BINGO! 🎉" : "No Bingo yet";
+      elWinPill.className = "pill" + (won ? " win" : "");
+    }
+
+    shuffleBtn.addEventListener("click", () => {
+      // Keep FREE in center, reshuffle tasks
+      state = { cells: makeBoard(TASKS) };
+      saveState(state);
+      render();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      // Reset selections (keep FREE selected)
+      state.cells = state.cells.map((c, i) => ({
+        ...c,
+        selected: i === CENTER_INDEX ? true : false
+      }));
+      saveState(state);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
